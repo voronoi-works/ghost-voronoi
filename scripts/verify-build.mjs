@@ -155,6 +155,36 @@ if (fs.existsSync(sitemapPath)) {
   )
 }
 
+// 2b. Check sitemap and page URL consistency.
+// Sitemap URLs and page metadata must use the same public URL, including folder indexes.
+if (fs.existsSync(sitemapPath)) {
+  const sitemap = fs.readFileSync(sitemapPath, "utf8")
+  const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1])
+  assert(
+    urls.includes("https://ghost.voronoi.works/theory/"),
+    "Sitemap uses /theory/ for the theory portal",
+  )
+  for (const url of urls) {
+    const pathname = decodeURI(new URL(url).pathname).replace(/^\//, "")
+    const htmlPath = path.join(publicDir, pathname.endsWith("/") || !pathname
+      ? pathname + "index.html"
+      : pathname + ".html")
+    assert(fs.existsSync(htmlPath), `Sitemap URL has a generated page: ${url}`)
+    if (!fs.existsSync(htmlPath)) continue
+    const html = fs.readFileSync(htmlPath, "utf8")
+    assert(html.includes(`rel="canonical" href="${url}"`), `Canonical matches sitemap: ${url}`)
+    assert(html.includes(`property="og:url" content="${url}"`), `OG URL matches sitemap: ${url}`)
+    for (const match of html.matchAll(/href="([^"]+)"/g)) {
+      const target = new URL(match[1], url)
+      if (target.origin !== "https://ghost.voronoi.works") continue
+      assert(
+        target.pathname !== "/theory" && target.pathname !== "/theory/index",
+        `Theory portal link uses /theory/: ${url} -> ${match[1]}`,
+      )
+    }
+  }
+}
+
 // 3. Check public/index.html
 const indexHtmlPath = path.join(publicDir, "index.html")
 assert(fs.existsSync(indexHtmlPath), "index.html exists")

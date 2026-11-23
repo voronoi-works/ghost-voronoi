@@ -1,5 +1,5 @@
 import { i18n } from "../i18n"
-import { FullSlug, getFileExtension, joinSegments, pathToRoot } from "../util/path"
+import { FullSlug, getFileExtension, joinSegments, pathToRoot, simplifySlug } from "../util/path"
 import { CSSResourceToStyleElement, JSResourceToScriptElement } from "../util/resources"
 import { googleFontHref, googleFontSubsetHref } from "../util/theme"
 import { QuartzComponent, QuartzComponentConstructor, QuartzComponentProps } from "./types"
@@ -37,7 +37,7 @@ export default (() => {
       ? `https://${baseUrlClean}/`
       : is404
         ? `https://${baseUrlClean}/404`
-        : `https://${baseUrlClean}/${encodeURI(fileData.slug!)}`
+        : `https://${baseUrlClean}/${encodeURI(simplifySlug(fileData.slug!))}`
 
     // Url of current page
     const socialUrl = canonicalUrl
